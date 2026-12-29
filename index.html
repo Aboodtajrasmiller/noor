@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ليلةٌ من نور</title>
+  <meta name="description" content="ليلةٌ من نور — سماءٌ صغيرة صُنعت لنورٍ وحدها.">
+  <meta name="theme-color" content="#06060e">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script defer src="js/content.js"></script>
+  <script defer src="js/canvas.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+
+  <!-- ============ SVG sprite (ornaments & icons) ============ -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="g-gold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f7e6bc"/>
+        <stop offset="0.5" stop-color="#e9c983"/>
+        <stop offset="1" stop-color="#c89b4b"/>
+      </linearGradient>
+      <linearGradient id="g-gold-fade" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#e9c983" stop-opacity="0"/>
+        <stop offset="0.5" stop-color="#e9c983" stop-opacity="0.9"/>
+        <stop offset="1" stop-color="#e9c983" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+
+    <!-- Eight-pointed star (khatam) -->
+    <symbol id="i-star8" viewBox="0 0 40 40">
+      <g fill="none" stroke="url(#g-gold)" stroke-width="1.2">
+        <rect x="9" y="9" width="22" height="22"/>
+        <rect x="9" y="9" width="22" height="22" transform="rotate(45 20 20)"/>
+        <circle cx="20" cy="20" r="4.5"/>
+      </g>
+      <circle cx="20" cy="20" r="1.6" fill="#f7e6bc"/>
+    </symbol>
+
+    <!-- Crescent cradling a star -->
+    <symbol id="i-crescent" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="56" fill="none" stroke="url(#g-gold)" stroke-width="0.6" stroke-opacity="0.5"/>
+      <circle cx="60" cy="60" r="49" fill="none" stroke="url(#g-gold)" stroke-width="0.4" stroke-opacity="0.35" stroke-dasharray="1 5"/>
+      <path d="M71 22 A40 40 0 1 0 71 98 A33 33 0 1 1 71 22 Z" fill="url(#g-gold)"/>
+      <path d="M74 50 l3.2 7.4 8 .7 -6.1 5.3 1.9 7.8 -7-4.2 -7 4.2 1.9-7.8 -6.1-5.3 8-.7 Z" fill="#f7e6bc"/>
+    </symbol>
+
+    <!-- Horizontal divider ornament -->
+    <symbol id="i-divider" viewBox="0 0 320 40">
+      <line x1="0" y1="20" x2="128" y2="20" stroke="url(#g-gold-fade)" stroke-width="1"/>
+      <line x1="192" y1="20" x2="320" y2="20" stroke="url(#g-gold-fade)" stroke-width="1"/>
+      <path d="M118 20 l5-5 5 5 -5 5 Z M192 20 l5-5 5 5 -5 5 Z" fill="#c89b4b"/>
+      <g transform="translate(160 20)">
+        <g fill="none" stroke="url(#g-gold)" stroke-width="1">
+          <rect x="-11" y="-11" width="22" height="22"/>
+          <rect x="-11" y="-11" width="22" height="22" transform="rotate(45)"/>
+        </g>
+        <circle r="3" fill="#f7e6bc"/>
+      </g>
+    </symbol>
+
+    <!-- Arch / mihrab outline for frames -->
+    <symbol id="i-arch" viewBox="0 0 200 260" preserveAspectRatio="none">
+      <path d="M10 258 V110 C10 50 60 12 100 2 C140 12 190 50 190 110 V258" fill="none" stroke="url(#g-gold)" stroke-width="1"/>
+      <path d="M22 258 V114 C22 62 66 28 100 16 C134 28 178 62 178 114 V258" fill="none" stroke="url(#g-gold)" stroke-width="0.5" stroke-opacity="0.5"/>
+    </symbol>
+  </svg>
+
+  <!-- ============ Layers ============ -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="ambient" aria-hidden="true"></div>
+  <div id="whisper-layer" aria-hidden="true"></div>
+  <div id="scroll-progress" aria-hidden="true"></div>
+
+  <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false" aria-label="تشغيل الموسيقى">
+    <svg class="sound-toggle__icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/>
+      <path class="sound-toggle__wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      <path class="sound-toggle__mute" d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <span class="sound-toggle__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </button>
+
+  <!-- ============ Intro veil ============ -->
+  <div id="intro-veil" class="intro-veil" role="dialog" aria-modal="true" aria-labelledby="veil-title">
+    <div class="intro-veil__halo" aria-hidden="true"></div>
+    <div class="intro-veil__rays" aria-hidden="true"></div>
+    <div class="intro-veil__content">
+      <svg class="intro-veil__crescent" aria-hidden="true"><use href="#i-crescent"/></svg>
+      <p class="intro-veil__kicker">ليلةٌ من نور</p>
+      <h1 class="intro-veil__name gold-text" id="veil-title" data-text="نور">نور</h1>
+      <p class="intro-veil__line">صُنِعَت هذه الليلة لأجلكِ وحدكِ…<br>فأضيئيها.</p>
+      <div class="intro-veil__actions">
+        <button id="enter-btn" class="btn btn--gold btn--lg" type="button">
+          <span>أضيئي العالم</span>
+          <svg class="btn__star" aria-hidden="true"><use href="#i-star8"/></svg>
+        </button>
+        <button id="enter-muted-btn" class="btn btn--quiet" type="button">دخول بصمت</button>
+      </div>
+      <p class="intro-veil__hint">تكتمل الليلة مع الموسيقى</p>
+    </div>
+  </div>
+
+  <!-- ============ Main ============ -->
+  <main id="main" class="site">
+
+    <!-- Hero -->
+    <section id="hero-section" class="hero" aria-labelledby="hero-title">
+      <div class="hero__inner">
+        <svg class="hero__crescent hero-anim" style="--i:0" aria-hidden="true"><use href="#i-crescent"/></svg>
+        <p class="hero__kicker hero-anim" style="--i:1">إلى أجملِ ضوءٍ عرفتُه</p>
+        <h1 class="hero__title hero-anim" style="--i:2" id="hero-title">
+          <span class="hero__name gold-text" data-text="نور">نور</span>
+        </h1>
+        <p class="hero__subtitle hero-anim" style="--i:3">اسمٌ من ثلاثةِ أحرف… يكفي ليُضيء العالم.</p>
+        <svg class="hero__divider hero-anim" style="--i:4" aria-hidden="true"><use href="#i-divider"/></svg>
+        <p class="hero__meaning hero-anim" style="--i:5">
+          <span>نُور</span> — الضياءُ والفجرُ والهداية،<br>
+          وكلُّ ما يجعلُ العتمةَ أقلَّ وحشة.
+        </p>
+      </div>
+      <a class="scroll-cue hero-anim" style="--i:6" href="#constellation-section" aria-label="انزلي إلى السماء">
+        <span class="scroll-cue__text">انزلي نحو السماء</span>
+        <span class="scroll-cue__line" aria-hidden="true"></span>
+      </a>
+    </section>
+
+    <!-- Section 1: Constellation -->
+    <section id="constellation-section" class="section section--constellation" aria-labelledby="constellation-title">
+      <header class="section-head reveal">
+        <span class="section-kicker">الفصلُ الأوّل</span>
+        <h2 class="section-title" id="constellation-title">سماءُ نور</h2>
+        <svg class="section-divider" aria-hidden="true"><use href="#i-divider"/></svg>
+        <p class="section-lead">رسمتُ لكِ هلالاً من تسعِ نجمات، وخبّأتُ في كلِّ نجمةٍ سرّاً صغيراً عنكِ… المسي نجمةً لتسمعي ما تقوله.</p>
+      </header>
+
+      <div class="constellation-layout">
+        <div class="constellation-stage glass reveal">
+          <canvas id="constellation-canvas" aria-label="كوكبةٌ من تسع نجمات على هيئة هلال، المسي أيّ نجمةٍ لقراءة رسالتها"></canvas>
+          <span class="constellation-stage__hint" aria-hidden="true">المسي نجمة ✦</span>
+        </div>
+
+        <aside class="star-card glass reveal" style="--reveal-delay:150ms" aria-live="polite">
+          <svg class="star-card__arch" aria-hidden="true"><use href="#i-arch"/></svg>
+          <div class="star-card__top">
+            <svg class="star-card__icon" aria-hidden="true"><use href="#i-star8"/></svg>
+            <span class="star-card__index" id="star-card-index">٠ / ٩</span>
+          </div>
+          <h3 class="star-card__title" id="star-card-title">اختاري نجمة</h3>
+          <p class="star-card__text" id="star-card-text">كلُّ نجمةٍ في هذا الهلال تحفظ لكِ كلمة، وتنتظر أن تلمسيها لتبوحَ بها.</p>
+          <div class="star-card__foot" aria-hidden="true">
+            <span></span><em>من سماءٍ تعرفُ اسمكِ</em><span></span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 2: Reasons -->
+    <section id="reasons-section" class="section section--reasons" aria-labelledby="reasons-title">
+      <header class="section-head reveal">
+        <span class="section-kicker">الفصلُ الثاني</span>
+        <h2 class="section-title" id="reasons-title">اثنا عشرَ سبباً لأحبّكِ</h2>
+        <svg class="section-divider" aria-hidden="true"><use href="#i-divider"/></svg>
+        <p class="section-lead">ولو كانت الأسباب بعدد النجوم لما كفَت… لكنّي اخترتُ لكِ اثنَي عشرَ سبباً، بعدد شهور السنة التي أريدها كلَّها معكِ.</p>
+      </header>
+
+      <article class="reason-featured glass reveal" aria-live="polite">
+        <div class="reason-featured__numwrap" aria-hidden="true">
+          <svg class="reason-featured__ring"><use href="#i-star8"/></svg>
+          <span class="reason-featured__num" id="reason-featured-num">٠١</span>
+        </div>
+        <div class="reason-featured__body">
+          <span class="reason-featured__label">السببُ الذي يُضيء الآن</span>
+          <h3 class="reason-featured__title" id="reason-featured-title">لأنّكِ نور</h3>
+          <p class="reason-featured__text" id="reason-featured-text">لأنّ اسمكِ ليس مجرّد اسم، بل وصفٌ دقيقٌ لما تفعلينه بأيّامي: تُضيئينها.</p>
+          <button id="reason-shuffle-btn" class="btn btn--ghost" type="button">
+            <svg class="btn__star" aria-hidden="true"><use href="#i-star8"/></svg>
+            <span>أريني سبباً آخر</span>
+          </button>
+        </div>
+      </article>
+
+      <div id="reasons-grid" class="reasons-grid reveal" aria-label="أسباب حبّي لكِ"></div>
+    </section>
+
+    <!-- Section 3: Letter -->
+    <section id="letter-section" class="section section--letter" aria-labelledby="letter-title">
+      <header class="section-head reveal">
+        <span class="section-kicker">الفصلُ الثالث</span>
+        <h2 class="section-title" id="letter-title">رسالةٌ مختومةٌ بالضوء</h2>
+        <svg class="section-divider" aria-hidden="true"><use href="#i-divider"/></svg>
+        <p class="section-lead">كتبتُها لكِ على مهل، وختمتُها بحرفكِ الأوّل… اكسري الختمَ برفق.</p>
+      </header>
+
+      <div class="envelope-stage reveal">
+        <div id="envelope" class="envelope">
+          <div class="envelope__shell">
+            <div class="envelope__back" aria-hidden="true"></div>
+            <div class="envelope__paper" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="envelope__pocket" aria-hidden="true">
+              <svg class="envelope__folds" viewBox="0 0 100 64" preserveAspectRatio="none">
+                <path d="M0 64 L50 30 L100 64" fill="none" stroke="rgba(233,201,131,.35)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+                <path d="M0 0 L50 37 L100 0" fill="none" stroke="rgba(233,201,131,.18)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <span class="envelope__address">إلى نور</span>
+            </div>
+            <div class="envelope__flap" aria-hidden="true">
+              <div class="envelope__flap-face"></div>
+            </div>
+            <button id="envelope-btn" class="wax-seal" type="button" aria-expanded="false" aria-controls="letter-sheet" aria-label="اكسري الختم لتفتحي الرسالة">
+              <span class="wax-seal__letter" aria-hidden="true">ن</span>
+            </button>
+          </div>
+
+          <p class="envelope__hint" aria-hidden="true">المسي الختمَ الذهبيّ</p>
+
+          <div class="letter-wrap">
+            <div class="letter-wrap__inner">
+              <article class="letter-sheet" id="letter-sheet" aria-label="رسالة إلى نور">
+                <svg class="letter-sheet__orn" aria-hidden="true"><use href="#i-crescent"/></svg>
+                <p class="letter-sheet__date" id="letter-date">في ليلةٍ تشبهكِ</p>
+                <h3 class="letter-sheet__greeting" id="letter-greeting"></h3>
+                <div class="letter-sheet__body" id="letter-body"></div>
+                <p class="letter-sheet__closing" id="letter-closing"></p>
+                <svg class="letter-sheet__divider" aria-hidden="true"><use href="#i-divider"/></svg>
+                <p class="letter-sheet__signature" id="letter-signature"></p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Lanterns -->
+    <section id="lanterns-section" class="section section--lanterns" aria-labelledby="lanterns-title">
+      <header class="section-head reveal">
+        <span class="section-kicker">الفصلُ الرابع</span>
+        <h2 class="section-title" id="lanterns-title">قناديلُ الأمنيات</h2>
+        <svg class="section-divider" aria-hidden="true"><use href="#i-divider"/></svg>
+        <p class="section-lead">في كلِّ قنديلٍ أمنيةٌ لكِ، أطلقيها واحدةً واحدة… وإن شئتِ، اكتبي أمنيتكِ أنتِ، وسأتركُ السماءَ تحملها.</p>
+      </header>
+
+      <div class="lantern-stage glass reveal">
+        <div id="lantern-sky" class="lantern-sky" aria-live="polite">
+          <div class="lantern-sky__moon" aria-hidden="true"></div>
+          <div class="lantern-sky__glow" aria-hidden="true"></div>
+          <svg class="lantern-sky__horizon" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 120 C150 80 260 100 380 92 C520 82 600 40 720 60 C840 80 930 110 1040 96 C1110 88 1160 96 1200 100 V160 H0 Z" fill="#0b0a17"/>
+            <path d="M0 140 C180 112 320 128 470 118 C620 108 720 128 880 122 C1010 117 1110 130 1200 126 V160 H0 Z" fill="#06060e"/>
+            <path d="M0 120 C150 80 260 100 380 92 C520 82 600 40 720 60 C840 80 930 110 1040 96 C1110 88 1160 96 1200 100" fill="none" stroke="rgba(233,201,131,.25)" stroke-width="1"/>
+          </svg>
+          <p class="lantern-sky__empty" aria-hidden="true">السماءُ تنتظرُ أمنيتكِ الأولى…</p>
+        </div>
+
+        <div class="lantern-controls">
+          <div class="lantern-counter">
+            <span class="lantern-counter__label">أمنياتٌ أُطلِقَت إلى السماء</span>
+            <span class="lantern-counter__num" id="lantern-count">٠</span>
+          </div>
+
+          <button id="release-lantern-btn" class="btn btn--gold" type="button">
+            <span class="btn__lantern" aria-hidden="true"></span>
+            <span>أطلقي قنديلاً</span>
+          </button>
+
+          <div class="wish-form" role="group" aria-label="اكتبي أمنيتكِ">
+            <label class="sr-only" for="custom-wish-input">اكتبي أمنيتكِ</label>
+            <input id="custom-wish-input" class="wish-form__input" type="text" maxlength="70" autocomplete="off" placeholder="اكتبي أمنيتكِ هنا يا نور…">
+            <button id="custom-wish-btn" class="wish-form__btn" type="button">أرسليها إلى السماء</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Finale -->
+    <section id="finale-section" class="section section--finale" aria-labelledby="finale-title">
+      <div class="finale reveal">
+        <svg class="finale__crescent" aria-hidden="true"><use href="#i-crescent"/></svg>
+        <span class="section-kicker">الختام… أو لعلّه البداية</span>
+        <h2 class="finale__title gold-text" id="finale-title" data-text="وعدٌ تحت السماء">وعدٌ تحت السماء</h2>
+
+        <blockquote class="finale__vow">
+          <p>أعدُكِ أن أحفظ هذا الضوءَ كما تُحفَظ الدعوات،</p>
+          <p>وأن أبقى قريباً منكِ ما بقيت النجومُ تدلّ التائهين على الطريق.</p>
+          <p>فأنتِ يا نور… لم تكوني يوماً مجرّدَ اسم،</p>
+          <p class="finale__vow-last">كنتِ الجوابَ الذي طالما بحثتُ عنه.</p>
+        </blockquote>
+
+        <button id="finale-light-btn" class="btn btn--gold btn--xl" type="button">
+          <svg class="btn__star" aria-hidden="true"><use href="#i-star8"/></svg>
+          <span>أضيئي السماء يا نور</span>
+        </button>
+        <p class="finale__whisper">اضغطي كلّما اشتقتِ إلى الضوء… فالسماءُ هنا لكِ دائماً.</p>
+      </div>
+
+      <footer class="site-footer">
+        <svg class="site-footer__divider" aria-hidden="true"><use href="#i-divider"/></svg>
+        <p class="site-footer__line">صُنِعَت هذه السماءُ بكلّ الحبّ… لنورٍ وحدها.</p>
+        <p class="site-footer__meta">ليلةٌ من نور · ٢٠٢٦</p>
+      </footer>
+    </section>
+
+  </main>
+</body>
+</html>

@@ -1,5 +1,9 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<p align="center">
+  <img src="assets/icon.svg" width="64" height="64" alt="ليلةٌ من نور">
+</p>
 
-# my gf
+<h1 align="center">ليلةٌ من نور</h1>
 
-Created in [T3 Code](https://t3.codes).
+<p align="center">
+  سماءٌ صغيرة صُنعت لنورٍ وحدها.
+</p>
