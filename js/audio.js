@@ -279,7 +279,10 @@
 
     if (ctx.state === 'suspended') {
       try {
-        ctx.resume();
+        var resumePromise = ctx.resume();
+        if (resumePromise && typeof resumePromise.catch === 'function') {
+          resumePromise.catch(function () {});
+        }
       } catch (e) {
         // Ignore resume errors outside gesture
       }
@@ -331,7 +334,10 @@
 
     if (ctx.state === 'suspended') {
       try {
-        ctx.resume();
+        var chimeResume = ctx.resume();
+        if (chimeResume && typeof chimeResume.catch === 'function') {
+          chimeResume.catch(function () {});
+        }
       } catch (e) {
         return;
       }

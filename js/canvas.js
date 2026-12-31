@@ -214,6 +214,8 @@
     }
 
     function resize() {
+      var prevWidth = width;
+      var prevHeight = height;
       width = window.innerWidth;
       height = window.innerHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -224,7 +226,9 @@
       canvasEl.style.height = height + 'px';
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      createStars();
+      if (stars.length === 0 || Math.abs(width - prevWidth) > 2 || Math.abs(height - prevHeight) > 220) {
+        createStars();
+      }
       if (prefersReducedMotion) {
         renderFrame(0.016, performance.now());
       }
@@ -745,6 +749,7 @@
     var rafId = null;
     var isDestroyed = false;
     var lastTouchTime = 0;
+    var touchStartPos = null;
 
     // Subtle decorative micro-stars behind the constellation
     var bgMicroStars = [];
@@ -848,9 +853,23 @@
       }
     }
 
+    function onTouchStart(e) {
+      if (!e.touches || e.touches.length === 0) return;
+      touchStartPos = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY
+      };
+    }
+
     function onTouchEnd(e) {
       if (!e.changedTouches || e.changedTouches.length === 0) return;
       var touch = e.changedTouches[0];
+      if (touchStartPos) {
+        var moveX = touch.clientX - touchStartPos.x;
+        var moveY = touch.clientY - touchStartPos.y;
+        touchStartPos = null;
+        if (Math.sqrt(moveX * moveX + moveY * moveY) > 14) return;
+      }
       var pos = getPointerPos(touch.clientX, touch.clientY);
       var idx = findNearestStar(pos.x, pos.y, true);
       if (idx >= 0) {
@@ -1096,6 +1115,7 @@
     canvasEl.addEventListener('mousemove', onMouseMove);
     canvasEl.addEventListener('mouseleave', onMouseLeave);
     canvasEl.addEventListener('click', onClick);
+    canvasEl.addEventListener('touchstart', onTouchStart, { passive: true });
     canvasEl.addEventListener('touchend', onTouchEnd, { passive: true });
     canvasEl.addEventListener('keydown', onKeyDown);
 
@@ -1112,6 +1132,7 @@
         canvasEl.removeEventListener('mousemove', onMouseMove);
         canvasEl.removeEventListener('mouseleave', onMouseLeave);
         canvasEl.removeEventListener('click', onClick);
+        canvasEl.removeEventListener('touchstart', onTouchStart);
         canvasEl.removeEventListener('touchend', onTouchEnd);
         canvasEl.removeEventListener('keydown', onKeyDown);
       }
