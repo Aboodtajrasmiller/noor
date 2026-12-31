@@ -120,7 +120,12 @@
     var enterBtn = $('enter-btn');
     var enterMutedBtn = $('enter-muted-btn');
 
+    if (introVeil && !introVeil.classList.contains('is-hidden')) {
+      document.body.classList.add('veil-open');
+    }
+
     function dismissIntro(withAudio) {
+      document.body.classList.remove('veil-open');
       if (introVeil) {
         if (document.activeElement && introVeil.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
           document.activeElement.blur();
@@ -203,7 +208,7 @@
               }
             }
           },
-          { threshold: 0.12, rootMargin: '0px 0px -36px 0px' }
+          { threshold: 0.01, rootMargin: '0px 0px -20px 0px' }
         );
 
         for (var r = 0; r < revealEls.length; r++) {
@@ -518,6 +523,9 @@
 
       if (envelopeBtn) {
         envelopeBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (willOpen && document.activeElement === envelopeBtn && typeof envelopeBtn.blur === 'function') {
+          envelopeBtn.blur();
+        }
       }
 
       if (typeof Audio.playChime === 'function') {
@@ -572,11 +580,36 @@
 
     var lanternCount = 0;
     var wishIndex = 0;
+    var lanternLaneCursor = 0;
 
     function updateLanternCount() {
       if (lanternCountEl) {
         lanternCountEl.textContent = toArabicDigits(lanternCount);
       }
+    }
+
+    function pickSafeLanternLeft(requestedLeft, skyWidth) {
+      var isNarrow = skyWidth < 520;
+      var wishHalfPx = isNarrow ? 80 : 106;
+      var driftMarginPx = isNarrow ? 14 : 26;
+      var safePct = Math.min(28, Math.max(16, ((wishHalfPx + driftMarginPx) / Math.max(260, skyWidth)) * 100));
+      var minPct = safePct;
+      var maxPct = 100 - safePct;
+
+      if (typeof requestedLeft === 'number') {
+        return Math.max(minPct, Math.min(maxPct, requestedLeft));
+      }
+
+      // Cycle across maximally separated horizontal lanes so consecutive lanterns never collide
+      var lanePattern = isNarrow
+        ? [0.0, 1.0, 0.5]
+        : [0.0, 0.66, 0.33, 1.0, 0.16, 0.83, 0.5];
+      var frac = lanePattern[lanternLaneCursor % lanePattern.length];
+      lanternLaneCursor += 1;
+
+      var span = Math.max(0, maxPct - minPct);
+      var jitter = (Math.random() - 0.5) * (isNarrow ? 3 : 4);
+      return Math.max(minPct, Math.min(maxPct, minPct + frac * span + jitter));
     }
 
     function releaseLantern(wishText, opts) {
@@ -597,9 +630,14 @@
       wishSpan.textContent = text;
       lantern.appendChild(wishSpan);
 
-      var leftPct = typeof options.left === 'number' ? options.left : 16 + Math.random() * 68;
-      var durationSec = 11.5 + Math.random() * 5.5;
-      var swayPx = (Math.random() < 0.5 ? -1 : 1) * (16 + Math.random() * 24);
+      var skyWidth = lanternSky.clientWidth || window.innerWidth || 600;
+      var isNarrow = skyWidth < 520;
+      var leftPct = pickSafeLanternLeft(options.left, skyWidth);
+
+      var durationSec = 11.5 + Math.random() * 5.0;
+      var maxSway = isNarrow ? 12 : 24;
+      var minSway = isNarrow ? 5 : 10;
+      var swayPx = (Math.random() < 0.5 ? -1 : 1) * (minSway + Math.random() * (maxSway - minSway));
       var scale = options.isCustom ? 1.06 : 0.88 + Math.random() * 0.22;
 
       lantern.style.left = leftPct.toFixed(1) + '%';
@@ -663,12 +701,11 @@
     function launchInitialLanterns() {
       if (ambientLanternsLaunched || !lanternSky || wishes.length === 0) return;
       ambientLanternsLaunched = true;
-      var initialPositions = [24, 50, 76];
-      initialPositions.forEach(function (pos, i) {
+      for (var i = 0; i < 3; i++) {
         window.setTimeout(function () {
-          releaseLantern(null, { left: pos, withSound: false });
-        }, i * 1150);
-      });
+          releaseLantern(null, { withSound: false });
+        }, i * 1800);
+      }
     }
 
     updateLanternCount();
@@ -775,14 +812,19 @@
           });
         }
 
-        // Spawn multiple poetic sky whispers gracefully across the viewport
-        var whisperSpots = [
-          { delay: 120, rx: 0.5, ry: 0.34 },
-          { delay: 460, rx: 0.28, ry: 0.44 },
-          { delay: 820, rx: 0.72, ry: 0.42 },
-          { delay: 1200, rx: 0.36, ry: 0.28 },
-          { delay: 1580, rx: 0.64, ry: 0.3 }
-        ];
+        // Spawn poetic sky whispers around the margins so they frame rather than cover the finale vow
+        var isWide = window.innerWidth >= 820;
+        var whisperSpots = isWide
+          ? [
+              { delay: 120, rx: 0.14, ry: 0.28 },
+              { delay: 620, rx: 0.86, ry: 0.26 },
+              { delay: 1120, rx: 0.16, ry: 0.68 },
+              { delay: 1620, rx: 0.84, ry: 0.66 }
+            ]
+          : [
+              { delay: 120, rx: 0.5, ry: 0.89 },
+              { delay: 1550, rx: 0.5, ry: 0.91 }
+            ];
 
         whisperSpots.forEach(function (spot) {
           finaleTimers.push(
